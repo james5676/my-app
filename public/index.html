@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple Task Manager</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <p class="eyebrow">Personal productivity</p>
+      <h1>Simple Task Manager</h1>
+      <p class="subtitle">Add tasks, mark them done, and keep track of what matters.</p>
+    </header>
+
+    <section class="card">
+      <form id="task-form" class="task-form" novalidate>
+        <label class="field-label" for="task-title">New task</label>
+        <div class="form-row">
+          <input
+            id="task-title"
+            name="title"
+            type="text"
+            maxlength="200"
+            placeholder="What do you need to do?"
+            autocomplete="off"
+            aria-describedby="error-message"
+          />
+          <button type="submit" class="btn btn-primary">Add</button>
+        </div>
+        <p id="error-message" class="error-message" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="card list-card">
+      <div class="list-header">
+        <h2>Tasks</h2>
+        <span id="task-count" class="task-count">0 tasks</span>
+      </div>
+      <ul id="task-list" class="task-list" aria-label="Task list"></ul>
+      <p id="empty-state" class="empty-state">No tasks yet. Add one above to get started.</p>
+    </section>
+
+    <footer class="app-footer">
+      <p>Data is saved locally in <code>data/tasks.json</code>.</p>
+    </footer>
+  </main>
+</body>
+</html>
