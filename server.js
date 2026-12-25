@@ -7,6 +7,7 @@ const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'tasks.json');
 const REVIEW_STATUSES = ['none', 'pending', 'approved', 'rejected'];
+const PROGRESS_STATUSES = ['todo', 'in_progress', 'done'];
 
 const app = express();
 
@@ -61,10 +62,16 @@ async function writeTasks(tasks) {
 
 function normalizeTask(task) {
   const reviewStatus = REVIEW_STATUSES.includes(task?.reviewStatus) ? task.reviewStatus : 'none';
+  let progressStatus = PROGRESS_STATUSES.includes(task?.progressStatus) ? task.progressStatus : null;
+  if (!progressStatus) {
+    progressStatus = task?.completed ? 'done' : 'todo';
+  }
+  const completed = progressStatus === 'done';
   return {
     id: task.id,
     title: task.title,
-    completed: Boolean(task.completed),
+    completed,
+    progressStatus,
     reviewStatus,
     createdAt: task.createdAt,
   };
@@ -91,6 +98,7 @@ app.post('/api/tasks', async (req, res, next) => {
       id: crypto.randomUUID(),
       title,
       completed: false,
+      progressStatus: 'todo',
       reviewStatus: 'none',
       createdAt: new Date().toISOString(),
     };
@@ -110,7 +118,11 @@ app.patch('/api/tasks/:id/toggle', async (req, res, next) => {
     if (!task) {
       return res.status(404).json({ error: 'Task not found.' });
     }
-    task.completed = !task.completed;
+    const current = normalizeTask(task);
+    const nextCompleted = !current.completed;
+    task.completed = nextCompleted;
+    task.progressStatus = nextCompleted ? 'done' : 'todo';
+    task.reviewStatus = current.reviewStatus;
     await writeTasks(tasks);
     res.json(normalizeTask(task));
   } catch (err) {
@@ -133,6 +145,29 @@ app.patch('/api/tasks/:id/review', async (req, res, next) => {
     }
 
     task.reviewStatus = status;
+    await writeTasks(tasks);
+    res.json(normalizeTask(task));
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.patch('/api/tasks/:id/progress', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const status = req.body?.status;
+    if (typeof status !== 'string' || !PROGRESS_STATUSES.includes(status)) {
+      return res.status(400).json({ error: `Invalid progress status. Allowed values: ${PROGRESS_STATUSES.join(', ')}.` });
+    }
+
+    const tasks = await readTasks();
+    const task = tasks.find((t) => t.id === id);
+    if (!task) {
+      return res.status(404).json({ error: 'Task not found.' });
+    }
+
+    task.progressStatus = status;
+    task.completed = status === 'done';
     await writeTasks(tasks);
     res.json(normalizeTask(task));
   } catch (err) {
