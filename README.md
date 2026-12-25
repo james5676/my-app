@@ -7,6 +7,7 @@ A simple, runnable task management web app built with Node.js, Express, and vani
 - Add a new task by title
 - View the task list
 - Mark tasks as complete/incomplete (toggle)
+- Track explicit task progress status (`todo`, `in_progress`, `done`) for board-style workflows
 - Delete tasks
 - Lightweight task review workflow (request review, approve, reject, reopen review)
 - Visible review status badges in the task list
@@ -34,13 +35,29 @@ The server uses `PORT` from the environment if set (defaults to `3000`).
 
 ## API endpoints
 
-- `GET /api/tasks` — Get all tasks (each task includes `reviewStatus`)
+- `GET /api/tasks` — Get all tasks (each task includes `progressStatus` and `reviewStatus`)
 - `POST /api/tasks` — Create a task  
   Body: `{ "title": "Buy milk" }`
-- `PATCH /api/tasks/:id/toggle` — Toggle task completion
+- `PATCH /api/tasks/:id/toggle` — Toggle task completion (also keeps `progressStatus` in sync)
+- `PATCH /api/tasks/:id/progress` — Set task progress status  
+  Body: `{ "status": "todo" | "in_progress" | "done" }`
 - `PATCH /api/tasks/:id/review` — Update task review status  
   Body: `{ "status": "pending" | "approved" | "rejected" | "none" }`
 - `DELETE /api/tasks/:id` — Delete a task
+
+### Task progress
+
+- `progressStatus` allowed values: `todo`, `in_progress`, `done`.
+- New tasks default to `progressStatus: "todo"` and `completed: false`.
+- Progress and completion stay synchronized:
+  - `done` => `completed: true`
+  - `todo` or `in_progress` => `completed: false`
+- `PATCH /api/tasks/:id/progress` sets progress explicitly.
+- `PATCH /api/tasks/:id/toggle` continues to work and updates `progressStatus` (`done` when completed, `todo` when not completed).
+
+For backward compatibility, legacy tasks in `data/tasks.json` that do not have a `progressStatus` field are normalized by the API:
+- if `progressStatus` is valid, it is used
+- otherwise it is derived from `completed` (`true` => `done`, `false` => `todo`)
 
 ### Task review workflow
 
@@ -53,9 +70,36 @@ For backward compatibility, legacy tasks in `data/tasks.json` that do not have a
 
 ### Example API responses
 
-- `POST /api/tasks` returns `201` with the created task (including `reviewStatus`)
+- `POST /api/tasks` returns `201` with the created task (including `progressStatus` and `reviewStatus`)
+  ```json
+  {
+    "id": "f8f4e4f1-8e8c-4d8f-a2cb-9f7f7a8f2b11",
+    "title": "Buy milk",
+    "completed": false,
+    "progressStatus": "todo",
+    "reviewStatus": "none",
+    "createdAt": "2026-12-25T08:21:10.000Z"
+  }
+  ```
+- `PATCH /api/tasks/:id/progress` returns `200` with the updated, normalized task
+  ```json
+  {
+    "status": "in_progress"
+  }
+  ```
+  Response:
+  ```json
+  {
+    "id": "f8f4e4f1-8e8c-4d8f-a2cb-9f7f7a8f2b11",
+    "title": "Buy milk",
+    "completed": false,
+    "progressStatus": "in_progress",
+    "reviewStatus": "none",
+    "createdAt": "2026-12-25T08:21:10.000Z"
+  }
+  ```
 - `PATCH /api/tasks/:id/review` returns `200` with the updated, normalized task
-- Invalid input returns `400` with JSON like `{ "error": "Title is required." }` or `{ "error": "Invalid review status. Allowed values: none, pending, approved, rejected." }`
+- Invalid input returns `400` with JSON like `{ "error": "Title is required." }`, `{ "error": "Invalid review status. Allowed values: none, pending, approved, rejected." }`, or `{ "error": "Invalid progress status. Allowed values: todo, in_progress, done." }`
 - Missing task returns `404` with JSON like `{ "error": "Task not found." }`
 - Unexpected server errors return `500` with JSON like `{ "error": "Internal server error." }`
 
