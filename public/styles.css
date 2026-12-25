@@ -170,6 +170,42 @@ input[type="text"]::placeholder {
   color: var(--danger-hover);
 }
 
+.btn-review {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+  padding: 8px 12px;
+}
+
+.btn-review:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.btn-approve {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+  padding: 8px 12px;
+}
+
+.btn-approve:hover {
+  background: #d1fae5;
+  border-color: #6ee7b7;
+}
+
+.btn-reject {
+  background: #fff7ed;
+  color: #c2410c;
+  border-color: #fed7aa;
+  padding: 8px 12px;
+}
+
+.btn-reject:hover {
+  background: #ffedd5;
+  border-color: #fdba74;
+}
+
 .error-message {
   min-height: 1.25em;
   margin: 10px 2px 0;
@@ -226,9 +262,10 @@ input[type="text"]::placeholder {
 .task-main {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px 12px;
   min-width: 0;
   flex: 1;
+  flex-wrap: wrap;
 }
 
 .task-checkbox {
@@ -246,6 +283,42 @@ input[type="text"]::placeholder {
   word-break: break-word;
 }
 
+.review-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.review-none {
+  color: #64748b;
+  background: #f1f5f9;
+  border-color: #dbe3ee;
+}
+
+.review-pending {
+  color: #b45309;
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.review-approved {
+  color: #047857;
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+
+.review-rejected {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
 .task-item.is-completed .task-title {
   color: #7b8798;
   text-decoration: line-through;
@@ -256,6 +329,7 @@ input[type="text"]::placeholder {
   display: flex;
   gap: 8px;
   flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
 .empty-state {
@@ -314,6 +388,6 @@ input[type="text"]::placeholder {
   }
 
   .task-actions {
-    justify-content: flex-end;
+    justify-content: flex-start;
   }
 }

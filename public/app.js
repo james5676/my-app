@@ -18,11 +18,26 @@
     taskCount.textContent = total === 1 ? `1 task (${completed} done)` : `${total} tasks (${completed} done)`;
   }
 
+  function reviewLabel(status) {
+    switch (status) {
+      case 'pending':
+        return 'Pending review';
+      case 'approved':
+        return 'Approved';
+      case 'rejected':
+        return 'Rejected';
+      case 'none':
+      default:
+        return 'No review';
+    }
+  }
+
   function renderTasks(nextTasks) {
     tasks = Array.isArray(nextTasks) ? nextTasks : [];
     taskList.innerHTML = '';
 
     tasks.forEach((task) => {
+      const reviewStatus = task.reviewStatus || 'none';
       const item = document.createElement('li');
       item.className = `task-item${task.completed ? ' is-completed' : ''}`;
       item.dataset.id = task.id;
@@ -41,8 +56,14 @@
       title.className = 'task-title';
       title.textContent = task.title;
 
+      const badge = document.createElement('span');
+      badge.className = `review-badge review-${reviewStatus}`;
+      badge.textContent = reviewLabel(reviewStatus);
+      badge.setAttribute('aria-label', `Review status: ${reviewLabel(reviewStatus)}`);
+
       main.appendChild(checkbox);
       main.appendChild(title);
+      main.appendChild(badge);
 
       const actions = document.createElement('div');
       actions.className = 'task-actions';
@@ -53,13 +74,34 @@
       toggleBtn.dataset.action = 'toggle';
       toggleBtn.textContent = task.completed ? 'Mark undone' : 'Mark done';
 
+      const reviewButtons = [];
+      if (reviewStatus === 'none' || reviewStatus === 'rejected') {
+        reviewButtons.push({ label: 'Request review', status: 'pending', className: 'btn btn-secondary btn-review' });
+      } else if (reviewStatus === 'pending') {
+        reviewButtons.push({ label: 'Approve', status: 'approved', className: 'btn btn-secondary btn-approve' });
+        reviewButtons.push({ label: 'Reject', status: 'rejected', className: 'btn btn-secondary btn-reject' });
+      } else if (reviewStatus === 'approved') {
+        reviewButtons.push({ label: 'Reopen review', status: 'pending', className: 'btn btn-secondary btn-review' });
+      }
+
+      reviewButtons.forEach((config) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = config.className;
+        btn.dataset.action = 'review';
+        btn.dataset.reviewStatus = config.status;
+        btn.textContent = config.label;
+        actions.appendChild(btn);
+      });
+
+      actions.appendChild(toggleBtn);
+
       const deleteBtn = document.createElement('button');
       deleteBtn.type = 'button';
       deleteBtn.className = 'btn btn-danger';
       deleteBtn.dataset.action = 'delete';
       deleteBtn.textContent = 'Delete';
 
-      actions.appendChild(toggleBtn);
       actions.appendChild(deleteBtn);
 
       item.appendChild(main);
@@ -162,12 +204,21 @@
       if (action === 'toggle') {
         await api(`/api/tasks/${encodeURIComponent(id)}/toggle`, { method: 'PATCH' });
         await loadTasks();
+      } else if (action === 'review') {
+        const status = actionEl.dataset.reviewStatus;
+        await api(`/api/tasks/${encodeURIComponent(id)}/review`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status }),
+        });
+        await loadTasks();
       } else if (action === 'delete') {
         await api(`/api/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' });
         await loadTasks();
       }
     } catch (err) {
       setError(err.message || 'Action failed.');
+      // Re-sync list so UI reflects persisted state after a failed action
+      await loadTasks().catch(() => {});
     }
   }
 

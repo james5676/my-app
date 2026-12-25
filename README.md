@@ -8,6 +8,8 @@ A simple, runnable task management web app built with Node.js, Express, and vani
 - View the task list
 - Mark tasks as complete/incomplete (toggle)
 - Delete tasks
+- Lightweight task review workflow (request review, approve, reject, reopen review)
+- Visible review status badges in the task list
 - Server-side input validation (empty/whitespace-only titles rejected)
 - JSON file persistence (`data/tasks.json`)
 - Simple REST API
@@ -32,16 +34,28 @@ The server uses `PORT` from the environment if set (defaults to `3000`).
 
 ## API endpoints
 
-- `GET /api/tasks` — Get all tasks
+- `GET /api/tasks` — Get all tasks (each task includes `reviewStatus`)
 - `POST /api/tasks` — Create a task  
   Body: `{ "title": "Buy milk" }`
 - `PATCH /api/tasks/:id/toggle` — Toggle task completion
+- `PATCH /api/tasks/:id/review` — Update task review status  
+  Body: `{ "status": "pending" | "approved" | "rejected" | "none" }`
 - `DELETE /api/tasks/:id` — Delete a task
+
+### Task review workflow
+
+- New tasks default to `reviewStatus: "none"`.
+- `none` or `rejected` -> **Request review** sets status to `pending`.
+- `pending` -> **Approve** sets status to `approved`, or **Reject** sets status to `rejected`.
+- `approved` -> **Reopen review** sets status back to `pending`.
+
+For backward compatibility, legacy tasks in `data/tasks.json` that do not have a `reviewStatus` field are treated as `"none"` by the API.
 
 ### Example API responses
 
-- `POST /api/tasks` returns `201` with the created task
-- Invalid input returns `400` with JSON like `{ "error": "Title is required." }`
+- `POST /api/tasks` returns `201` with the created task (including `reviewStatus`)
+- `PATCH /api/tasks/:id/review` returns `200` with the updated, normalized task
+- Invalid input returns `400` with JSON like `{ "error": "Title is required." }` or `{ "error": "Invalid review status. Allowed values: none, pending, approved, rejected." }`
 - Missing task returns `404` with JSON like `{ "error": "Task not found." }`
 - Unexpected server errors return `500` with JSON like `{ "error": "Internal server error." }`
 
