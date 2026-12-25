@@ -346,6 +346,188 @@ input[type="text"]::placeholder {
   display: none !important;
 }
 
+
+/* Progress board */
+.board-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.board-header h2 {
+  margin: 0;
+  font-size: 20px;
+  color: #1e293b;
+}
+
+.board-subtitle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.board-summary {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.progress-track {
+  width: 100%;
+  height: 10px;
+  background: #e8eef7;
+  border: 1px solid #dbe5f2;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #3b82f6 0%, #10b981 100%);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+.board-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.board-column {
+  background: #f8fafc;
+  border: 1px solid #e3e9f2;
+  border-radius: 10px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.board-column-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.board-column-header h3 {
+  margin: 0;
+  font-size: 14px;
+  color: #334155;
+}
+
+.board-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef3f9;
+  border: 1px solid #dbe5f2;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.board-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 42px;
+}
+
+.board-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #dfe7f1;
+  font-size: 13px;
+  color: #334155;
+  word-break: break-word;
+}
+
+.board-item-done {
+  color: #64748b;
+  background: #f8fafc;
+}
+
+.board-empty {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px dashed #d7e1ee;
+  color: #94a3b8;
+  font-size: 13px;
+  text-align: center;
+  background: #fbfcfe;
+}
+
+/* Task progress controls */
+.progress-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.progress-todo {
+  color: #475569;
+  background: #f1f5f9;
+  border-color: #dbe3ee;
+}
+
+.progress-in_progress {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.progress-done {
+  color: #047857;
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+
+.progress-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.progress-select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #d5deea;
+  background: #fff;
+  color: #334155;
+  font-size: 13px;
+  min-width: 124px;
+}
+
+.progress-select:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.25);
+  outline-offset: 2px;
+  border-color: #7aa7f7;
+}
+
 .app-footer {
   margin-top: 18px;
   text-align: center;
@@ -389,5 +571,28 @@ input[type="text"]::placeholder {
 
   .task-actions {
     justify-content: flex-start;
+  }
+
+  .board-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .board-summary {
+    white-space: normal;
+  }
+
+  .board-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .progress-select-wrap {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .progress-select {
+    flex: 1;
+    min-width: 0;
   }
 }

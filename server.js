@@ -60,8 +60,18 @@ async function writeTasks(tasks) {
   await fs.rename(tmpFile, DATA_FILE);
 }
 
+function normalizeProgressStatus(task) {
+  if (PROGRESS_STATUSES.includes(task?.progressStatus)) return task.progressStatus;
+  return task?.completed ? 'done' : 'todo';
+}
+
 function normalizeTask(task) {
   const reviewStatus = REVIEW_STATUSES.includes(task?.reviewStatus) ? task.reviewStatus : 'none';
+  const progressStatus = normalizeProgressStatus(task);
+  return {
+    id: task.id,
+    title: task.title,
+    completed: progressStatus === 'done',
   let progressStatus = PROGRESS_STATUSES.includes(task?.progressStatus) ? task.progressStatus : null;
   if (!progressStatus) {
     progressStatus = task?.completed ? 'done' : 'todo';
@@ -73,6 +83,7 @@ function normalizeTask(task) {
     completed,
     progressStatus,
     reviewStatus,
+    progressStatus,
     createdAt: task.createdAt,
   };
 }
@@ -100,6 +111,7 @@ app.post('/api/tasks', async (req, res, next) => {
       completed: false,
       progressStatus: 'todo',
       reviewStatus: 'none',
+      progressStatus: 'todo',
       createdAt: new Date().toISOString(),
     };
     tasks.push(task);
@@ -118,6 +130,10 @@ app.patch('/api/tasks/:id/toggle', async (req, res, next) => {
     if (!task) {
       return res.status(404).json({ error: 'Task not found.' });
     }
+    const current = normalizeProgressStatus(task);
+    const nextStatus = current === 'done' ? 'todo' : 'done';
+    task.progressStatus = nextStatus;
+    task.completed = nextStatus === 'done';
     const current = normalizeTask(task);
     const nextCompleted = !current.completed;
     task.completed = nextCompleted;
