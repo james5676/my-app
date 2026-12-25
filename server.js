@@ -72,6 +72,16 @@ function normalizeTask(task) {
     id: task.id,
     title: task.title,
     completed: progressStatus === 'done',
+  let progressStatus = PROGRESS_STATUSES.includes(task?.progressStatus) ? task.progressStatus : null;
+  if (!progressStatus) {
+    progressStatus = task?.completed ? 'done' : 'todo';
+  }
+  const completed = progressStatus === 'done';
+  return {
+    id: task.id,
+    title: task.title,
+    completed,
+    progressStatus,
     reviewStatus,
     progressStatus,
     createdAt: task.createdAt,
@@ -99,6 +109,7 @@ app.post('/api/tasks', async (req, res, next) => {
       id: crypto.randomUUID(),
       title,
       completed: false,
+      progressStatus: 'todo',
       reviewStatus: 'none',
       progressStatus: 'todo',
       createdAt: new Date().toISOString(),
@@ -123,6 +134,11 @@ app.patch('/api/tasks/:id/toggle', async (req, res, next) => {
     const nextStatus = current === 'done' ? 'todo' : 'done';
     task.progressStatus = nextStatus;
     task.completed = nextStatus === 'done';
+    const current = normalizeTask(task);
+    const nextCompleted = !current.completed;
+    task.completed = nextCompleted;
+    task.progressStatus = nextCompleted ? 'done' : 'todo';
+    task.reviewStatus = current.reviewStatus;
     await writeTasks(tasks);
     res.json(normalizeTask(task));
   } catch (err) {

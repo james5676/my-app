@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "id": "c31adccc-8951-46f9-91f3-b4e93c6a5489",
+    "title": "Test task",
+    "completed": false,
+    "progressStatus": "todo",
+    "reviewStatus": "none",
+    "createdAt": "2026-12-25T08:24:32.401Z"
+  }
+]
