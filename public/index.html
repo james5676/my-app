@@ -34,6 +34,42 @@
       </form>
     </section>
 
+    <section class="card board-card" aria-labelledby="board-title">
+      <div class="board-header">
+        <div>
+          <h2 id="board-title">Progress board</h2>
+          <p class="board-subtitle">Track task progress at a glance.</p>
+        </div>
+        <p id="board-summary" class="board-summary" aria-live="polite">0% complete (0 of 0 done)</p>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
+      </div>
+      <div class="board-columns">
+        <div class="board-column">
+          <div class="board-column-header">
+            <h3>To do</h3>
+            <span id="count-todo" class="board-count">0</span>
+          </div>
+          <ul id="board-todo" class="board-list" aria-label="To do tasks"></ul>
+        </div>
+        <div class="board-column">
+          <div class="board-column-header">
+            <h3>In progress</h3>
+            <span id="count-in_progress" class="board-count">0</span>
+          </div>
+          <ul id="board-in_progress" class="board-list" aria-label="In progress tasks"></ul>
+        </div>
+        <div class="board-column">
+          <div class="board-column-header">
+            <h3>Done</h3>
+            <span id="count-done" class="board-count">0</span>
+          </div>
+          <ul id="board-done" class="board-list" aria-label="Done tasks"></ul>
+        </div>
+      </div>
+    </section>
+
     <section class="card list-card">
       <div class="list-header">
         <h2>Tasks</h2>

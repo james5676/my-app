@@ -5,7 +5,20 @@
   const errorMessage = document.getElementById('error-message');
   const emptyState = document.getElementById('empty-state');
   const taskCount = document.getElementById('task-count');
+  const boardSummary = document.getElementById('board-summary');
+  const progressBar = document.getElementById('progress-bar');
+  const boardCounts = {
+    todo: document.getElementById('count-todo'),
+    in_progress: document.getElementById('count-in_progress'),
+    done: document.getElementById('count-done'),
+  };
+  const boardLists = {
+    todo: document.getElementById('board-todo'),
+    in_progress: document.getElementById('board-in_progress'),
+    done: document.getElementById('board-done'),
+  };
 
+  const PROGRESS_STATUSES = ['todo', 'in_progress', 'done'];
   let tasks = [];
 
   function setError(message = '') {
@@ -32,12 +45,75 @@
     }
   }
 
+  function progressLabel(status) {
+    switch (status) {
+      case 'in_progress':
+        return 'In progress';
+      case 'done':
+        return 'Done';
+      case 'todo':
+      default:
+        return 'To do';
+    }
+  }
+
+  function normalizeProgressStatus(task) {
+    if (task && PROGRESS_STATUSES.includes(task.progressStatus)) return task.progressStatus;
+    return task && task.completed ? 'done' : 'todo';
+  }
+
+  function normalizeTask(task) {
+    const progressStatus = normalizeProgressStatus(task);
+    return {
+      ...task,
+      completed: progressStatus === 'done',
+      progressStatus,
+      reviewStatus: task && task.reviewStatus ? task.reviewStatus : 'none',
+    };
+  }
+
+  function renderBoard(items) {
+    const groups = { todo: [], in_progress: [], done: [] };
+    items.forEach((task) => {
+      const status = normalizeProgressStatus(task);
+      groups[status].push(task);
+    });
+
+    const total = items.length;
+    const doneCount = groups.done.length;
+    const percent = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+    boardSummary.textContent = `${percent}% complete (${doneCount} of ${total} done)`;
+    progressBar.style.width = `${percent}%`;
+    progressBar.parentElement.setAttribute('aria-label', `Task completion ${percent} percent`);
+
+    PROGRESS_STATUSES.forEach((status) => {
+      boardCounts[status].textContent = String(groups[status].length);
+      const list = boardLists[status];
+      list.innerHTML = '';
+      if (groups[status].length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'board-empty';
+        empty.textContent = 'No tasks';
+        list.appendChild(empty);
+        return;
+      }
+      groups[status].forEach((task) => {
+        const li = document.createElement('li');
+        li.className = `board-item board-item-${status}`;
+        li.textContent = task.title;
+        li.title = task.title;
+        list.appendChild(li);
+      });
+    });
+  }
+
   function renderTasks(nextTasks) {
-    tasks = Array.isArray(nextTasks) ? nextTasks : [];
+    tasks = Array.isArray(nextTasks) ? nextTasks.map(normalizeTask) : [];
     taskList.innerHTML = '';
 
     tasks.forEach((task) => {
       const reviewStatus = task.reviewStatus || 'none';
+      const progressStatus = normalizeProgressStatus(task);
       const item = document.createElement('li');
       item.className = `task-item${task.completed ? ' is-completed' : ''}`;
       item.dataset.id = task.id;
@@ -56,6 +132,11 @@
       title.className = 'task-title';
       title.textContent = task.title;
 
+      const progressBadge = document.createElement('span');
+      progressBadge.className = `progress-badge progress-${progressStatus}`;
+      progressBadge.textContent = progressLabel(progressStatus);
+      progressBadge.setAttribute('aria-label', `Progress: ${progressLabel(progressStatus)}`);
+
       const badge = document.createElement('span');
       badge.className = `review-badge review-${reviewStatus}`;
       badge.textContent = reviewLabel(reviewStatus);
@@ -63,10 +144,32 @@
 
       main.appendChild(checkbox);
       main.appendChild(title);
+      main.appendChild(progressBadge);
       main.appendChild(badge);
 
       const actions = document.createElement('div');
       actions.className = 'task-actions';
+
+      const progressWrap = document.createElement('label');
+      progressWrap.className = 'progress-select-wrap';
+      progressWrap.textContent = 'Status';
+      const progressSelect = document.createElement('select');
+      progressSelect.className = 'progress-select';
+      progressSelect.dataset.action = 'progress';
+      progressSelect.setAttribute('aria-label', `Set progress for "${task.title}"`);
+      [
+        { value: 'todo', label: 'To do' },
+        { value: 'in_progress', label: 'In progress' },
+        { value: 'done', label: 'Done' },
+      ].forEach((opt) => {
+        const option = document.createElement('option');
+        option.value = opt.value;
+        option.textContent = opt.label;
+        option.selected = opt.value === progressStatus;
+        progressSelect.appendChild(option);
+      });
+      progressWrap.appendChild(progressSelect);
+      actions.appendChild(progressWrap);
 
       const toggleBtn = document.createElement('button');
       toggleBtn.type = 'button';
@@ -111,6 +214,7 @@
 
     emptyState.hidden = tasks.length > 0;
     updateTaskCount();
+    renderBoard(tasks);
   }
 
   async function api(path, options = {}) {
@@ -191,6 +295,8 @@
   async function handleListClick(event) {
     const actionEl = event.target.closest('[data-action]');
     if (!actionEl) return;
+    // Checkbox toggle is handled by the change event to avoid double requests.
+    if (actionEl.matches('input.task-checkbox[data-action="toggle"]')) return;
 
     const item = actionEl.closest('.task-item');
     if (!item) return;
@@ -225,6 +331,26 @@
   taskForm.addEventListener('submit', handleCreateTask);
   taskList.addEventListener('click', handleListClick);
   taskList.addEventListener('change', (event) => {
+    const select = event.target.closest('select[data-action="progress"]');
+    if (select) {
+      const item = select.closest('.task-item');
+      if (!item) return;
+      (async () => {
+        setError('');
+        try {
+          await api(`/api/tasks/${encodeURIComponent(item.dataset.id)}/progress`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: select.value }),
+          });
+          await loadTasks();
+        } catch (err) {
+          setError(err.message || 'Failed to update task progress.');
+          await loadTasks().catch(() => {});
+        }
+      })();
+      return;
+    }
+
     const checkbox = event.target.closest('.task-checkbox[data-action="toggle"]');
     if (!checkbox) return;
     // Reuse click handler logic by dispatching through a synthetic path
